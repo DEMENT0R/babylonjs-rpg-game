@@ -5,6 +5,7 @@ import { item } from '../core/items';
 import type { Game, GamePhase } from '../game/game';
 import type { Spot } from '../render/world/level';
 import { renderChangelog } from './changelog';
+import { renderCredits } from './credits';
 
 export interface DialogueOption {
   id: string;
@@ -193,7 +194,10 @@ export class UI {
     changelog.textContent = unseen ? 'что нового' : 'история изменений';
     if (unseen) changelog.classList.add('changelog-link--new');
     changelog.addEventListener('click', () => this.showChangelog(() => this.showTitle(opts)));
-    foot.append(version, changelog);
+    const credits = el('button', 'changelog-link');
+    credits.textContent = 'авторы';
+    credits.addEventListener('click', () => this.showCredits(() => this.showTitle(opts)));
+    foot.append(version, changelog, credits);
 
     screen.append(title, sub, buttons, foot);
     this.overlay.appendChild(screen);
@@ -204,6 +208,13 @@ export class UI {
     this.clearOverlay();
     this.overlay.style.pointerEvents = 'auto';
     this.overlayCleanup = renderChangelog(this.overlay, { onBack: back });
+  }
+
+  /** Авторы моделей и текстур; `back` возвращает на предыдущий экран. */
+  showCredits(back: () => void): void {
+    this.clearOverlay();
+    this.overlay.style.pointerEvents = 'auto';
+    this.overlayCleanup = renderCredits(this.overlay, { onBack: back });
   }
 
   showClassSelect(onPick: (c: CharacterDef) => void): void {
@@ -384,7 +395,12 @@ export class UI {
     changelog.addEventListener('click', () =>
       this.showChangelog(() => this.showFinale(titleText, body, onRestart)),
     );
-    foot.appendChild(changelog);
+    const credits = el('button', 'changelog-link');
+    credits.textContent = 'авторы';
+    credits.addEventListener('click', () =>
+      this.showCredits(() => this.showFinale(titleText, body, onRestart)),
+    );
+    foot.append(changelog, credits);
 
     wrap.append(title, text, stats, again, foot);
     this.overlay.appendChild(wrap);
