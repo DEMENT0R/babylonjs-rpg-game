@@ -16,7 +16,7 @@ export function renderCredits(parent: HTMLElement, opts: CreditsViewOptions): ()
   const title = el('div', 'clog__title');
   title.textContent = 'авторы ассетов';
   const sub = el('div', 'clog__sub mono');
-  sub.textContent = 'модели и бетон · CC0 1.0';
+  sub.textContent = 'модели и поверхности · CC0 1.0';
   headText.append(title, sub);
 
   const back = el('button', 'clog__close');
