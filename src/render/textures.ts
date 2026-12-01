@@ -5,6 +5,14 @@ import { makeRng, type Rng } from '../core/rng';
 
 type Ctx = CanvasRenderingContext2D;
 
+/** Фотографии бетона, которые загружаются до сборки мира. */
+export interface SurfaceImages {
+  /** Рёбристые панели для фасада панельки. */
+  concretePanels?: ImageBitmap;
+  /** Гладкая стена для остальных бетонных поверхностей. */
+  concreteWall?: ImageBitmap;
+}
+
 /** Палитра серии панельки: бетон, швы, откосы и переплёты. */
 export interface PanelPalette {
   id: string;
@@ -15,13 +23,17 @@ export interface PanelPalette {
 }
 
 /**
- * Вся графика процедурная: ни одного внешнего ассета, значит, ни одной
- * битой ссылки на GitHub Pages. Серый мир собирается из шума и краски.
+ * Мир по-прежнему собирается из шума и краски, но бетон теперь опирается
+ * на две CC0-фотографии. Они уже декодированы загрузчиком к моменту
+ * постройки локаций, поэтому здесь нет ни одной асинхронной ссылки.
  */
 export class TextureLibrary {
   private cache = new Map<string, Texture>();
 
-  constructor(private scene: Scene) {}
+  constructor(
+    private scene: Scene,
+    private surfaces: SurfaceImages = {},
+  ) {}
 
   private make(
     key: string,
@@ -49,8 +61,19 @@ export class TextureLibrary {
 
   concrete(u = 1, v = 1): Texture {
     return this.make('concrete', 256, 256, (ctx, w, h, rng) => {
-      ctx.fillStyle = '#83868a';
-      ctx.fillRect(0, 0, w, h);
+      const photo = this.surfaces.concreteWall;
+      const pattern = photo ? ctx.createPattern(photo, 'repeat') : null;
+      if (pattern) {
+        pattern.setTransform(new DOMMatrix().scale(w / photo!.width, h / photo!.height));
+        ctx.fillStyle = pattern;
+        ctx.fillRect(0, 0, w, h);
+        // Тёплый бетон фотографии приглушаем до серого мира игры.
+        ctx.fillStyle = 'rgba(131,134,138,0.38)';
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        ctx.fillStyle = '#83868a';
+        ctx.fillRect(0, 0, w, h);
+      }
       noise(ctx, w, h, rng, 0.16, 9000);
       stains(ctx, w, h, rng, 14, 'rgba(40,44,48,0.10)');
       cracks(ctx, w, h, rng, 5);
@@ -73,7 +96,17 @@ export class TextureLibrary {
     const w = Math.round(sections * PANEL_SECTION_W * PANEL_PX);
     const h = Math.round(floors * floorHeight * PANEL_PX);
     return this.make(key, w, h, (ctx, cw, ch, rng) => {
-      drawPanelFacade(ctx, cw, ch, rng, sections, floors, floorHeight, palette);
+      drawPanelFacade(
+        ctx,
+        cw,
+        ch,
+        rng,
+        sections,
+        floors,
+        floorHeight,
+        palette,
+        this.surfaces.concretePanels,
+      );
     });
   }
 
@@ -300,11 +333,27 @@ function drawPanelFacade(
   floors: number,
   floorHeight: number,
   palette: PanelPalette,
+  concrete?: ImageBitmap,
 ): void {
   const floorPx = floorHeight * PANEL_PX;
 
   ctx.fillStyle = palette.base;
   ctx.fillRect(0, 0, w, h);
+
+  // Фотография рёбристых панелей: один её квадрат — примерно секция дома.
+  const pattern = concrete ? ctx.createPattern(concrete, 'repeat') : null;
+  if (pattern) {
+    pattern.setTransform(new DOMMatrix().scale(0.35, 0.35));
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = pattern;
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = 1;
+    // Возвращаем цвет серии, иначе все дома станут одинаково бежевыми.
+    ctx.fillStyle = palette.base;
+    ctx.globalAlpha = 0.6;
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = 1;
+  }
 
   // Каждая комната — своя плита: тон бетона гуляет от панели к панели.
   for (let f = 0; f < floors; f++) {

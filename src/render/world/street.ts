@@ -5,12 +5,13 @@ import type { Scene } from '@babylonjs/core/scene';
 import { LevelBuilder, Kit } from './kit';
 import { PANEL_SERIES, panelHouse } from './panel';
 import type { Level } from './level';
+import type { AssetLibrary } from '../assets';
 
 /**
  * Двор. Четыре типовые панельки: пятиэтажка, семиэтажка и две девятиэтажки.
  * Снег по колено, детская площадка под сугробом и одна работающая лампа из пяти.
  */
-export function buildStreet(scene: Scene, kit: Kit): Level {
+export function buildStreet(scene: Scene, kit: Kit, assets: AssetLibrary): Level {
   const b = new LevelBuilder(scene, kit, 'street');
 
   // земля
@@ -69,17 +70,19 @@ export function buildStreet(scene: Scene, kit: Kit): Level {
     [4.8, -7.0, -0.06],
     [11.5, -8.4, 0.04],
   ] as const) {
-    car(b, kit, x, z, rot);
+    car(b, assets, x, z, rot);
   }
 
   // — дворовые вещи —
+  utilityBox(b, assets, 2.9, -11.7);
+  utilityBox(b, assets, -27.8, -13.7);
   playground(b, kit, -14, 4);
   bins(b, kit, 12, -6);
-  pallets(b, kit, 16, -4.2);
+  pallets(b, assets, 16, -4.2);
   transformer(b, kit, -13, 15);
-  streetLamp(b, kit, -8, -3, true);
-  streetLamp(b, kit, 9, 6, false);
-  streetLamp(b, kit, -19, 12, false);
+  streetLamp(b, assets, -8, -3, true);
+  streetLamp(b, assets, 9, 6, false);
+  streetLamp(b, assets, -19, 12, false);
   tree(b, kit, -20, 2);
   tree(b, kit, 2, 10);
   tree(b, kit, 15, 20);
@@ -134,14 +137,14 @@ function shopShell(b: LevelBuilder, kit: Kit, x0: number, z0: number, x1: number
   b.box('sign', [4.2, 0.9, 0.12], [(x0 + x1) / 2 - 1, h - 0.9, z0 - 0.2], undefined, { material: mat });
 }
 
-function car(b: LevelBuilder, kit: Kit, x: number, z: number, rot: number): void {
-  const body = b.box('car', [1.8, 0.7, 4.2], [x, 0.55, z], 'metal');
-  body.rotation.y = rot;
-  const cabin = b.box('car-cabin', [1.6, 0.6, 2.0], [x, 1.15, z - 0.1], 'glass');
-  cabin.rotation.y = rot;
-  const snowCap = b.box('car-snow', [1.7, 0.14, 3.4], [x, 1.0, z], 'snow');
-  snowCap.rotation.y = rot;
+function car(b: LevelBuilder, assets: AssetLibrary, x: number, z: number, rot: number): void {
+  assets.place('coveredCar', 'car', b.root, [x, 0, z], rot);
   b.col.walls.push({ x0: x - 1.1, x1: x + 1.1, z0: z - 2.3, z1: z + 2.3 });
+}
+
+function utilityBox(b: LevelBuilder, assets: AssetLibrary, x: number, z: number): void {
+  assets.place('utilityBox', 'utility-box', b.root, [x, 0, z]);
+  b.col.walls.push({ x0: x - 0.32, x1: x + 0.32, z0: z - 0.3, z1: z + 0.3 });
 }
 
 function playground(b: LevelBuilder, kit: Kit, x: number, z: number): void {
@@ -171,14 +174,12 @@ function bins(b: LevelBuilder, kit: Kit, x: number, z: number): void {
 }
 
 /** Штабель поддонов у баков: единственное сухое дерево во дворе. */
-function pallets(b: LevelBuilder, kit: Kit, x: number, z: number): void {
+function pallets(b: LevelBuilder, assets: AssetLibrary, x: number, z: number): void {
   for (let i = 0; i < 3; i++) {
-    const slab = b.box('pallet', [1.2, 0.14, 0.8], [x, 0.07 + i * 0.15, z], 'wood');
-    slab.rotation.y = i * 0.06;
+    assets.place('pallet', 'pallet', b.root, [x, 0.01 + i * 0.145, z], i * 0.06);
   }
-  b.box('pallet-snow', [1.25, 0.06, 0.85], [x, 0.46, z], 'snow');
-  b.col.walls.push({ x0: x - 0.6, x1: x + 0.6, z0: z - 0.4, z1: z + 0.4 });
-  void kit;
+  b.box('pallet-snow', [0.95, 0.06, 1.28], [x, 0.46, z], 'snow');
+  b.col.walls.push({ x0: x - 0.65, x1: x + 0.65, z0: z - 0.65, z1: z + 0.65 });
 }
 
 function transformer(b: LevelBuilder, kit: Kit, x: number, z: number): void {
@@ -188,19 +189,19 @@ function transformer(b: LevelBuilder, kit: Kit, x: number, z: number): void {
   void kit;
 }
 
-function streetLamp(b: LevelBuilder, kit: Kit, x: number, z: number, lit: boolean): void {
-  const pole = MeshBuilder.CreateCylinder('lamp-pole', { height: 6.4, diameter: 0.16, tessellation: 8 }, b.root.getScene());
-  pole.position.set(x, 3.2, z);
-  pole.material = kit.mat('metal');
-  pole.parent = b.root;
-  pole.isPickable = false;
+/**
+ * Модель фонаря стоит в начале координат серединой кронштейна, а не столбом:
+ * сдвигаем её на полдлины, чтобы столб остался в точке (x, z), а лампа
+ * смотрела во двор по +Z.
+ */
+const LAMP_POLE_OFFSET = 1.46;
 
-  const head = b.box('lamp-head', [0.5, 0.16, 0.9], [x, 6.4, z + 0.45], 'metal');
-  void head;
+function streetLamp(b: LevelBuilder, assets: AssetLibrary, x: number, z: number, lit: boolean): void {
+  assets.place('streetLight', 'street-lamp', b.root, [x, 0, z + LAMP_POLE_OFFSET]);
   if (lit) {
-    b.lamp([x, 6.28, z + 0.45], new Color3(1, 0.82, 0.58), 12, 18);
+    b.lamp([x, 6.34, z + 2.72], new Color3(1, 0.82, 0.58), 12, 18);
   }
-  b.col.walls.push({ x0: x - 0.2, x1: x + 0.2, z0: z - 0.2, z1: z + 0.2 });
+  b.col.walls.push({ x0: x - 0.24, x1: x + 0.24, z0: z - 0.24, z1: z + 0.24 });
 }
 
 function tree(b: LevelBuilder, kit: Kit, x: number, z: number): void {

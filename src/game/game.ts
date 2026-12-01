@@ -15,7 +15,8 @@ import { buildStairwell } from '../render/world/stairwell';
 import { buildStreet } from '../render/world/street';
 import { buildShop } from '../render/world/shop';
 import { Kit } from '../render/world/kit';
-import { TextureLibrary } from '../render/textures';
+import type { TextureLibrary } from '../render/textures';
+import type { AssetLibrary } from '../render/assets';
 import { FirstPersonController } from './controller';
 import { floorHeightAt } from '../render/collision';
 
@@ -81,15 +82,19 @@ export class Game {
   private lastSpotId: string | null = null;
   private heatWasLit = false;
 
-  constructor(renderer: Renderer, atmosphere: Atmosphere) {
+  constructor(
+    renderer: Renderer,
+    atmosphere: Atmosphere,
+    textures: TextureLibrary,
+    assets: AssetLibrary,
+  ) {
     this.renderer = renderer;
     this.atmosphere = atmosphere;
-    const textures = new TextureLibrary(renderer.scene);
     this.kit = new Kit(renderer.scene, textures);
 
     this.levels.set('flat', buildFlat(renderer.scene, this.kit));
     this.levels.set('stairwell', buildStairwell(renderer.scene, this.kit));
-    this.levels.set('street', buildStreet(renderer.scene, this.kit));
+    this.levels.set('street', buildStreet(renderer.scene, this.kit, assets));
     this.levels.set('shop', buildShop(renderer.scene, this.kit));
 
     this.controller = new FirstPersonController(
