@@ -3,12 +3,13 @@ import type { Scene } from '@babylonjs/core/scene';
 import { LevelBuilder, type Kit } from './kit';
 import { makePerson } from './person';
 import type { Level } from './level';
+import type { AssetLibrary } from '../assets';
 
 /**
  * Магазин. Полки в два ряда, касса, витрина выбита, снег лежит на линолеуме.
  * Здесь заканчивается первая часть пути и начинается первый настоящий выбор.
  */
-export function buildShop(scene: Scene, kit: Kit): Level {
+export function buildShop(scene: Scene, kit: Kit, assets: AssetLibrary): Level {
   const b = new LevelBuilder(scene, kit, 'shop');
   const H = 3.2;
   const X = 5.2;
@@ -26,17 +27,13 @@ export function buildShop(scene: Scene, kit: Kit): Level {
   b.box('broken-glass', [1.6, 2.2, 0.05], [-1.4, 1.15, Z - 0.15], 'glass');
   b.box('snow-in', [2.2, 0.06, 1.8], [-1.4, 0.04, Z - 1.2], 'snow');
 
-  // полки
+  // полки: три узких стеллажа вместо одной коробки на каждую секцию
   for (let row = 0; row < 2; row++) {
     for (let col = 0; col < 3; col++) {
       const x = -2.6 + col * 2.0;
       const z = -1.4 + row * 2.4;
-      b.box('shelf', [1.8, 1.6, 0.5], [x, 0.8, z], 'metal');
-      b.box('shelf-b', [1.8, 0.06, 0.6], [x, 0.9, z], 'metal');
-      b.box('shelf-b', [1.8, 0.06, 0.6], [x, 1.3, z], 'metal');
-      // то, что осталось
-      if ((row + col) % 2 === 0) {
-        b.box('goods', [0.4, 0.3, 0.3], [x - 0.5, 1.05, z], 'wood');
+      for (const offset of [-0.593, 0, 0.593]) {
+        assets.place('shopShelf', 'shelf', b.root, [x + offset, 0, z]);
       }
       b.col.walls.push({ x0: x - 0.9, x1: x + 0.9, z0: z - 0.3, z1: z + 0.3 });
     }

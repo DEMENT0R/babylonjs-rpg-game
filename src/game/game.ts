@@ -92,10 +92,10 @@ export class Game {
     this.atmosphere = atmosphere;
     this.kit = new Kit(renderer.scene, textures);
 
-    this.levels.set('flat', buildFlat(renderer.scene, this.kit));
+    this.levels.set('flat', buildFlat(renderer.scene, this.kit, assets));
     this.levels.set('stairwell', buildStairwell(renderer.scene, this.kit));
     this.levels.set('street', buildStreet(renderer.scene, this.kit, assets));
-    this.levels.set('shop', buildShop(renderer.scene, this.kit));
+    this.levels.set('shop', buildShop(renderer.scene, this.kit, assets));
 
     this.controller = new FirstPersonController(
       renderer.engine.getRenderingCanvas() as HTMLCanvasElement,

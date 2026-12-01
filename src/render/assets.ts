@@ -8,7 +8,18 @@ import type { Material } from '@babylonjs/core/Materials/material';
 import type { SurfaceImages } from './textures';
 import '@babylonjs/loaders/glTF/2.0';
 
-export type PropKey = 'coveredCar' | 'utilityBox' | 'streetLight' | 'pallet';
+export type PropKey =
+  | 'coveredCar'
+  | 'utilityBox'
+  | 'streetLight'
+  | 'pallet'
+  | 'sofa'
+  | 'table'
+  | 'chair'
+  | 'cabinet'
+  | 'shopShelf'
+  | 'stove'
+  | 'bed';
 
 export interface AssetProgress {
   fraction: number;
@@ -32,11 +43,25 @@ const MODELS: readonly ModelSpec[] = [
   { key: 'utilityBox', file: 'utility_box_01_1k.glb', label: 'электрошкаф' },
   { key: 'streetLight', file: 'street_lights.glb', label: 'фонарь' },
   { key: 'pallet', file: 'pallet.glb', label: 'поддон' },
+  { key: 'sofa', file: 'sofa_03_1k.glb', label: 'диван' },
+  { key: 'table', file: 'wooden_table_02_1k.glb', label: 'стол' },
+  { key: 'chair', file: 'painted_wooden_chair_01_1k.glb', label: 'стул' },
+  { key: 'cabinet', file: 'painted_wooden_cabinet_02_1k.glb', label: 'шкаф' },
+  { key: 'shopShelf', file: 'steel_frame_shelves_02_1k.glb', label: 'стеллаж' },
+  { key: 'stove', file: 'barrel_stove_1k.glb', label: 'печь' },
+  { key: 'bed', file: 'bed_single.glb', label: 'кровать' },
 ];
 
 const IMAGES: readonly ImageSpec[] = [
   { key: 'concretePanels', file: 'concrete_panels_base.webp', label: 'бетон фасадов' },
   { key: 'concreteWall', file: 'concrete_wall_base.webp', label: 'бетон стен' },
+  { key: 'wallpaper', file: 'wallpaper_base.webp', label: 'обои' },
+  { key: 'linoleum', file: 'linoleum_base.webp', label: 'линолеум' },
+  { key: 'tile', file: 'tile_base.webp', label: 'плитка' },
+  { key: 'wood', file: 'wood_base.webp', label: 'дерево' },
+  { key: 'metal', file: 'metal_base.webp', label: 'крашеный металл' },
+  { key: 'snow', file: 'snow_base.webp', label: 'снег' },
+  { key: 'asphalt', file: 'asphalt_base.webp', label: 'асфальт' },
 ];
 
 /** Публичные файлы лежат рядом со страницей, чтобы сборка работала из подкаталога. */
@@ -146,14 +171,25 @@ async function compileMaterials(meshes: readonly AbstractMesh[]): Promise<void> 
   await Promise.all(jobs);
 }
 
+const MATERIAL_LIFT: Partial<Record<PropKey, number>> = {
+  streetLight: 1.45,
+  coveredCar: 1.15,
+  sofa: 1.25,
+  table: 1.2,
+  cabinet: 1.35,
+  chair: 0.95,
+  shopShelf: 1.1,
+  stove: 1.1,
+};
+
 /**
  * PBR-металл без environment texture в этой сцене уходит в чёрный. Сцену
  * освещают только hemi/sun, поэтому гасим металличность и слегка поднимаем
- * тени: иначе машина и фонари читаются силуэтами.
+ * тени: иначе машина, фонари и мебель читаются силуэтами.
  */
 function tuneMaterials(meshes: readonly AbstractMesh[], key: PropKey): void {
-  // Фонарный атлас тёмный; без environment texture его приходится поднимать.
-  const lift = key === 'streetLight' ? 1.45 : key === 'coveredCar' ? 1.15 : 1;
+  // Фонарный атлас и мебель тёмные: без environment texture их приходится поднимать.
+  const lift = MATERIAL_LIFT[key] ?? 1;
   const materials = new Set<Material>();
   for (const mesh of meshes) {
     if (mesh.material) materials.add(mesh.material);
@@ -163,7 +199,7 @@ function tuneMaterials(meshes: readonly AbstractMesh[], key: PropKey): void {
     material.metallic = 0;
     material.albedoColor = new Color3(lift, lift, lift);
     material.roughness = Math.max(0.7, material.roughness ?? 0.7);
-    material.emissiveColor = new Color3(0.055, 0.06, 0.066);
+    material.emissiveColor = new Color3(0.075, 0.08, 0.088);
     material.ambientColor = new Color3(0.18, 0.19, 0.21);
   }
 }

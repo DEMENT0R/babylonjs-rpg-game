@@ -17,6 +17,7 @@ export type MatKind =
   | 'linoleum'
   | 'tile'
   | 'wood'
+  | 'carpet'
   | 'metal'
   | 'door'
   | 'snow'
@@ -66,11 +67,15 @@ export class Kit {
         break;
       case 'tile':
         m.diffuseTexture = this.tex.tile(6, 6);
-        m.diffuseColor = new Color3(0.8, 0.82, 0.84);
+        m.diffuseColor = new Color3(0.58, 0.6, 0.59);
         break;
       case 'wood':
         m.diffuseTexture = this.tex.wood(3, 3);
         m.diffuseColor = new Color3(0.75, 0.7, 0.64);
+        break;
+      case 'carpet':
+        m.diffuseTexture = this.tex.wallpaper(2, 2);
+        m.diffuseColor = new Color3(0.42, 0.2, 0.18);
         break;
       case 'metal':
         m.diffuseTexture = this.tex.metal(4, 4);

@@ -5,12 +5,19 @@ import { makeRng, type Rng } from '../core/rng';
 
 type Ctx = CanvasRenderingContext2D;
 
-/** Фотографии бетона, которые загружаются до сборки мира. */
+/** Фотографии поверхностей, которые загружаются до сборки мира. */
 export interface SurfaceImages {
   /** Рёбристые панели для фасада панельки. */
   concretePanels?: ImageBitmap;
   /** Гладкая стена для остальных бетонных поверхностей. */
   concreteWall?: ImageBitmap;
+  wallpaper?: ImageBitmap;
+  linoleum?: ImageBitmap;
+  tile?: ImageBitmap;
+  wood?: ImageBitmap;
+  metal?: ImageBitmap;
+  snow?: ImageBitmap;
+  asphalt?: ImageBitmap;
 }
 
 /** Палитра серии панельки: бетон, швы, откосы и переплёты. */
@@ -57,6 +64,33 @@ export class TextureLibrary {
     tex.vScale = v;
     this.cache.set(ck, tex);
     return tex;
+  }
+
+  /** Кладёт фотографию повторяющимся фоном; false — если фото нет. */
+  private photoBase(
+    ctx: Ctx,
+    w: number,
+    h: number,
+    bitmap: ImageBitmap | undefined,
+    scale = 0.5,
+    alpha = 0.65,
+  ): boolean {
+    if (!bitmap) return false;
+    const pattern = ctx.createPattern(bitmap, 'repeat');
+    if (!pattern) return false;
+    pattern.setTransform(new DOMMatrix().scale(scale, scale));
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = pattern;
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = 1;
+    return true;
+  }
+
+  private tint(ctx: Ctx, w: number, h: number, color: string, alpha = 0.35): void {
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalAlpha = 1;
   }
 
   concrete(u = 1, v = 1): Texture {
@@ -113,8 +147,12 @@ export class TextureLibrary {
   /** Стена подъезда: тёмный низ, светлый верх, бордюр. */
   stairWall(u = 1, v = 1): Texture {
     return this.make('stairwall', 256, 256, (ctx, w, h, rng) => {
-      ctx.fillStyle = '#8a8e85';
-      ctx.fillRect(0, 0, w, h);
+      if (this.photoBase(ctx, w, h, this.surfaces.concreteWall, 0.5, 0.55)) {
+        this.tint(ctx, w, h, '#8a8e85', 0.35);
+      } else {
+        ctx.fillStyle = '#8a8e85';
+        ctx.fillRect(0, 0, w, h);
+      }
       noise(ctx, w, h, rng, 0.09, 8000);
       // бордюр на уровне перил, без двухцветной панели
       ctx.fillStyle = 'rgba(96,110,101,0.4)';
@@ -130,33 +168,41 @@ export class TextureLibrary {
 
   linoleum(u = 1, v = 1): Texture {
     return this.make('linoleum', 256, 256, (ctx, w, h, rng) => {
-      ctx.fillStyle = '#6a6357';
-      ctx.fillRect(0, 0, w, h);
-      noise(ctx, w, h, rng, 0.1, 6000);
-      // плиточный рисунок линолеума
-      ctx.strokeStyle = 'rgba(46,42,36,0.35)';
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 4; i++) {
-        for (let j = 0; j < 4; j++) {
-          ctx.strokeRect((i * w) / 4, (j * h) / 4, w / 4, h / 4);
+      if (this.photoBase(ctx, w, h, this.surfaces.linoleum, 0.5, 0.6)) {
+        this.tint(ctx, w, h, '#6a6357', 0.45);
+      } else {
+        ctx.fillStyle = '#6a6357';
+        ctx.fillRect(0, 0, w, h);
+        // плиточный рисунок линолеума
+        ctx.strokeStyle = 'rgba(46,42,36,0.35)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 4; i++) {
+          for (let j = 0; j < 4; j++) {
+            ctx.strokeRect((i * w) / 4, (j * h) / 4, w / 4, h / 4);
+          }
         }
       }
+      noise(ctx, w, h, rng, 0.1, 6000);
       stains(ctx, w, h, rng, 10, 'rgba(28,26,22,0.2)');
     }, u, v);
   }
 
   wood(u = 1, v = 1): Texture {
     return this.make('wood', 256, 256, (ctx, w, h, rng) => {
-      ctx.fillStyle = '#6b4f35';
-      ctx.fillRect(0, 0, w, h);
-      for (let i = 0; i < 40; i++) {
-        ctx.strokeStyle = `rgba(${40 + rng() * 40},${28 + rng() * 30},${18 + rng() * 20},0.35)`;
-        ctx.lineWidth = 1 + rng() * 3;
-        const y = rng() * h;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.bezierCurveTo(w * 0.3, y + rng() * 10, w * 0.6, y - rng() * 10, w, y + rng() * 6);
-        ctx.stroke();
+      if (this.photoBase(ctx, w, h, this.surfaces.wood, 0.5, 0.7)) {
+        this.tint(ctx, w, h, '#6b4f35', 0.3);
+      } else {
+        ctx.fillStyle = '#6b4f35';
+        ctx.fillRect(0, 0, w, h);
+        for (let i = 0; i < 40; i++) {
+          ctx.strokeStyle = `rgba(${40 + rng() * 40},${28 + rng() * 30},${18 + rng() * 20},0.35)`;
+          ctx.lineWidth = 1 + rng() * 3;
+          const y = rng() * h;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.bezierCurveTo(w * 0.3, y + rng() * 10, w * 0.6, y - rng() * 10, w, y + rng() * 6);
+          ctx.stroke();
+        }
       }
       noise(ctx, w, h, rng, 0.08, 3000);
     }, u, v);
@@ -164,8 +210,12 @@ export class TextureLibrary {
 
   snow(u = 1, v = 1): Texture {
     return this.make('snow', 256, 256, (ctx, w, h, rng) => {
-      ctx.fillStyle = '#b9c2cb';
-      ctx.fillRect(0, 0, w, h);
+      if (this.photoBase(ctx, w, h, this.surfaces.snow, 0.5, 0.58)) {
+        this.tint(ctx, w, h, '#c3ccd5', 0.38);
+      } else {
+        ctx.fillStyle = '#b9c2cb';
+        ctx.fillRect(0, 0, w, h);
+      }
       noise(ctx, w, h, rng, 0.12, 26000);
       // проталины и следы
       for (let i = 0; i < 9; i++) {
@@ -180,8 +230,12 @@ export class TextureLibrary {
 
   asphalt(u = 1, v = 1): Texture {
     return this.make('asphalt', 256, 256, (ctx, w, h, rng) => {
-      ctx.fillStyle = '#3b3e42';
-      ctx.fillRect(0, 0, w, h);
+      if (this.photoBase(ctx, w, h, this.surfaces.asphalt, 0.5, 0.75)) {
+        this.tint(ctx, w, h, '#3b3e42', 0.3);
+      } else {
+        ctx.fillStyle = '#3b3e42';
+        ctx.fillRect(0, 0, w, h);
+      }
       noise(ctx, w, h, rng, 0.22, 12000);
       stains(ctx, w, h, rng, 8, 'rgba(190,195,200,0.06)');
     }, u, v);
@@ -189,8 +243,12 @@ export class TextureLibrary {
 
   door(u = 1, v = 1): Texture {
     return this.make('door', 256, 512, (ctx, w, h, rng) => {
-      ctx.fillStyle = '#4a3b2e';
-      ctx.fillRect(0, 0, w, h);
+      if (this.photoBase(ctx, w, h, this.surfaces.wood, 0.5, 0.5)) {
+        this.tint(ctx, w, h, '#4a3b2e', 0.55);
+      } else {
+        ctx.fillStyle = '#4a3b2e';
+        ctx.fillRect(0, 0, w, h);
+      }
       noise(ctx, w, h, rng, 0.12, 5000);
       ctx.strokeStyle = 'rgba(24,18,12,0.7)';
       ctx.lineWidth = 8;
@@ -207,8 +265,12 @@ export class TextureLibrary {
 
   metal(u = 1, v = 1): Texture {
     return this.make('metal', 128, 128, (ctx, w, h, rng) => {
-      ctx.fillStyle = '#5a5f64';
-      ctx.fillRect(0, 0, w, h);
+      if (this.photoBase(ctx, w, h, this.surfaces.metal, 0.5, 0.65)) {
+        this.tint(ctx, w, h, '#5a5f64', 0.42);
+      } else {
+        ctx.fillStyle = '#5a5f64';
+        ctx.fillRect(0, 0, w, h);
+      }
       noise(ctx, w, h, rng, 0.18, 3000);
       stains(ctx, w, h, rng, 6, 'rgba(112,74,40,0.25)');
     }, u, v);
@@ -217,18 +279,22 @@ export class TextureLibrary {
   /** Обои: бежевые, с выцветшим рисунком и мокрым пятном под окном. */
   wallpaper(u = 1, v = 1): Texture {
     return this.make('wallpaper', 256, 256, (ctx, w, h, rng) => {
-      ctx.fillStyle = '#a89c88';
-      ctx.fillRect(0, 0, w, h);
-      noise(ctx, w, h, rng, 0.05, 4000);
-      ctx.strokeStyle = 'rgba(126,114,96,0.35)';
-      ctx.lineWidth = 1;
-      for (let x = 0; x < w; x += 32) {
-        for (let y = 0; y < h; y += 32) {
-          ctx.beginPath();
-          ctx.arc(x + 16, y + 16, 5, 0, Math.PI * 2);
-          ctx.stroke();
+      if (this.photoBase(ctx, w, h, this.surfaces.wallpaper, 0.5, 0.62)) {
+        this.tint(ctx, w, h, '#a89c88', 0.34);
+      } else {
+        ctx.fillStyle = '#a89c88';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(126,114,96,0.35)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < w; x += 32) {
+          for (let y = 0; y < h; y += 32) {
+            ctx.beginPath();
+            ctx.arc(x + 16, y + 16, 5, 0, Math.PI * 2);
+            ctx.stroke();
+          }
         }
       }
+      noise(ctx, w, h, rng, 0.05, 4000);
       stains(ctx, w, h, rng, 8, 'rgba(60,50,40,0.12)');
     }, u, v);
   }
@@ -236,17 +302,21 @@ export class TextureLibrary {
   /** Плитка: кухня, санузел, подъездные полы. */
   tile(u = 1, v = 1): Texture {
     return this.make('tile', 256, 256, (ctx, w, h, rng) => {
-      ctx.fillStyle = '#9aa0a2';
-      ctx.fillRect(0, 0, w, h);
-      const s = 64;
-      for (let x = 0; x < w; x += s) {
-        for (let y = 0; y < h; y += s) {
-          const shade = 150 + Math.floor(rng() * 40);
-          ctx.fillStyle = `rgb(${shade},${shade + 4},${shade + 6})`;
-          ctx.fillRect(x + 1, y + 1, s - 2, s - 2);
-          if (rng() < 0.08) {
-            ctx.fillStyle = 'rgba(40,44,46,0.5)';
+      if (this.photoBase(ctx, w, h, this.surfaces.tile, 0.5, 0.65)) {
+        this.tint(ctx, w, h, '#8b8d88', 0.45);
+      } else {
+        ctx.fillStyle = '#9aa0a2';
+        ctx.fillRect(0, 0, w, h);
+        const s = 64;
+        for (let x = 0; x < w; x += s) {
+          for (let y = 0; y < h; y += s) {
+            const shade = 150 + Math.floor(rng() * 40);
+            ctx.fillStyle = `rgb(${shade},${shade + 4},${shade + 6})`;
             ctx.fillRect(x + 1, y + 1, s - 2, s - 2);
+            if (rng() < 0.08) {
+              ctx.fillStyle = 'rgba(40,44,46,0.5)';
+              ctx.fillRect(x + 1, y + 1, s - 2, s - 2);
+            }
           }
         }
       }

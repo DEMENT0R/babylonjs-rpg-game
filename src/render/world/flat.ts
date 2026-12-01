@@ -6,12 +6,13 @@ import { PointLight } from '@babylonjs/core/Lights/pointLight';
 import type { Scene } from '@babylonjs/core/scene';
 import { LevelBuilder, Kit } from './kit';
 import type { Level } from './level';
+import type { AssetLibrary } from '../assets';
 
 /**
  * Квартира: 10×8 метров, четыре комнаты, одна лампа на две.
  * Всё, что здесь есть, — обычное. Поэтому и страшно.
  */
-export function buildFlat(scene: Scene, kit: Kit): Level {
+export function buildFlat(scene: Scene, kit: Kit, assets: AssetLibrary): Level {
   const b = new LevelBuilder(scene, kit, 'flat');
   const H = 2.7;
 
@@ -32,20 +33,17 @@ export function buildFlat(scene: Scene, kit: Kit): Level {
   b.wallZwithDoor(-4, 0, 0, 0, H, -2.6, -1.4, 2.1, 'wallpaper', 0.14);
 
   // — гостиная ————————————————————————————
-  b.box('sofa', [2.4, 0.85, 0.9], [-3.3, 0.43, -3.2], 'wood');
-  b.box('sofa-back', [2.4, 0.7, 0.2], [-3.3, 0.85, -3.6], 'wood');
-  b.box('table', [1.2, 0.05, 0.8], [-1.6, 0.72, -1.6], 'wood');
-  b.box('table-leg', [0.1, 0.72, 0.1], [-2.1, 0.36, -1.9], 'wood');
-  b.box('table-leg2', [0.1, 0.72, 0.1], [-1.1, 0.36, -1.3], 'wood');
+  assets.place('sofa', 'sofa', b.root, [-2.5, 0, -3.2]);
+  assets.place('table', 'table', b.root, [-1.6, 0, -1.6]);
+  assets.place('chair', 'chair-living-a', b.root, [-2.4, 0, -1.05], Math.PI);
+  assets.place('chair', 'chair-living-b', b.root, [-0.75, 0, -1.6], -Math.PI / 2);
   b.box('tv', [0.95, 0.6, 0.12], [-4.7, 1.25, -1.2], 'metal');
-  b.box('carpet', [2.6, 0.015, 1.9], [-3.0, 0.015, -1.9], 'wood');
-  b.box('wardrobe', [1.1, 1.95, 0.55], [-4.4, 0.97, -3.4], 'wood');
+  b.box('carpet', [2.6, 0.015, 1.9], [-3.0, 0.015, -1.9], 'carpet');
+  assets.place('cabinet', 'wardrobe', b.root, [-4.4, 0, -3.62]);
 
   // — спальня ————————————————————————————
-  b.box('bed', [1.6, 0.5, 2.0], [3.4, 0.25, -3.0], 'wood');
-  b.box('bed-head', [1.6, 0.7, 0.15], [3.4, 0.35, -3.95], 'wood');
-  b.box('bed-cover', [1.5, 0.12, 1.9], [3.4, 0.55, -3.0], 'wallpaper');
-  b.box('wardrobe2', [1.3, 2.0, 0.55], [4.55, 1.0, -1.1], 'wood');
+  assets.place('bed', 'bed', b.root, [3.4, 0, -3.0]);
+  assets.place('cabinet', 'wardrobe2', b.root, [4.62, 0, -1.1], -Math.PI / 2);
   b.box('nightstand', [0.45, 0.55, 0.45], [2.3, 0.28, -3.7], 'wood');
   b.lamp([2.3, 2.45, -2.2], new Color3(1, 0.84, 0.62), 7, 9);
 
@@ -56,11 +54,10 @@ export function buildFlat(scene: Scene, kit: Kit): Level {
   b.box('shoe-rack', [0.9, 0.4, 0.35], [-1.2, 0.2, 3.5], 'wood');
 
   // — кухня ——————————————————————————————
-  b.box('kitchen-table', [1.1, 0.05, 0.75], [2.0, 0.74, 2.0], 'wood');
-  b.box('kitchen-table-leg', [0.08, 0.74, 0.08], [1.5, 0.37, 1.7], 'wood');
-  b.box('kitchen-table-leg2', [0.08, 0.74, 0.08], [2.5, 0.37, 2.3], 'wood');
+  assets.place('table', 'kitchen-table', b.root, [2.0, 0, 2.0]);
+  assets.place('chair', 'chair-kitchen', b.root, [2.0, 0, 1.22]);
   b.box('fridge', [0.72, 1.85, 0.72], [4.5, 0.93, 1.0], 'metal');
-  b.box('stove', [0.62, 0.9, 0.62], [4.5, 0.45, 2.6], 'metal');
+  assets.place('stove', 'stove', b.root, [4.5, 0, 2.6]);
   b.box('sink', [0.9, 0.12, 0.55], [1.2, 0.88, 3.6], 'metal');
   b.lamp([2.2, 2.45, 2.2], new Color3(1, 0.9, 0.72), 6, 8);
   b.lamp([-3.0, 2.45, -2.0], new Color3(1, 0.82, 0.6), 7, 9);
@@ -155,13 +152,18 @@ function stoveFire(scene: Scene, b: LevelBuilder): (lit: boolean) => void {
   glow.diffuseColor = new Color3(0, 0, 0);
   glow.specularColor = new Color3(0, 0, 0);
   glow.emissiveColor = new Color3(1, 0.36, 0.08);
-  const door = b.box('stove-door', [0.42, 0.28, 0.04], [4.5, 0.5, 2.26], undefined, {
+  b.box('stove-door-frame', [0.48, 0.34, 0.03], [4.5, 0.5, 2.29], 'metal');
+  const door = b.box('stove-door', [0.42, 0.28, 0.02], [4.5, 0.5, 2.27], undefined, {
     material: glow,
   });
   door.isVisible = false;
+  const grilles = [0.43, 0.5, 0.57].map((y) =>
+    b.box('stove-grille', [0.42, 0.018, 0.02], [4.5, y, 2.255], 'metal'),
+  );
 
   return (lit: boolean) => {
     light.setEnabled(lit);
     door.isVisible = lit;
+    for (const grille of grilles) grille.isVisible = lit;
   };
 }
